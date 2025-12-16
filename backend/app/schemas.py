@@ -64,5 +64,7 @@ class ConversationListItem(BaseModel):
 class SaveConversationRequest(BaseModel):
     """保存对话请求"""
     conversation_id: str
+    user_id: str  # 用户ID
     title: Optional[str] = None
     messages: List[MessageCreate]
+

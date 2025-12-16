@@ -28,6 +28,7 @@ export interface Conversation extends ConversationListItem {
 
 export interface SaveConversationRequest {
     conversation_id: string;
+    user_id: string;
     title?: string;
     messages: Message[];
 }
@@ -84,8 +85,8 @@ export async function* chatStream(messages: Message[], signal?: AbortSignal): As
 /**
  * 获取所有记忆列表
  */
-export async function getMemories(): Promise<ConversationListItem[]> {
-    const response = await fetch(`${API_BASE}/memories`);
+export async function getMemories(userId: string): Promise<ConversationListItem[]> {
+    const response = await fetch(`${API_BASE}/memories?user_id=${encodeURIComponent(userId)}`);
     if (!response.ok) throw new Error('获取记忆列表失败');
     return response.json();
 }

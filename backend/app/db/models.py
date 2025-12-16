@@ -13,6 +13,7 @@ class Conversation(Base):
     __tablename__ = "conversations"
 
     id = Column(String(50), primary_key=True)
+    user_id = Column(String(50), nullable=False, index=True)  # 用户ID，用于数据隔离
     title = Column(String(100), nullable=True)
     created_at = Column(DateTime, default=datetime.now)
     updated_at = Column(DateTime, default=datetime.now, onupdate=datetime.now)

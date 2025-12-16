@@ -12,7 +12,47 @@ import './index.css';
 
 type Tab = 'home' | 'memory';
 
+// 登录页面组件
+function LoginPage({ onLogin }: { onLogin: (userId: string) => void }) {
+  const [inputValue, setInputValue] = useState('');
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (inputValue.trim()) {
+      onLogin(inputValue.trim());
+    }
+  };
+
+  return (
+    <div className="login-container">
+      <div className="login-card">
+        <div className="login-icon">📝</div>
+        <h1 className="login-title">智能日记</h1>
+        <p className="login-subtitle">请输入你的用户ID</p>
+        <form onSubmit={handleSubmit}>
+          <input
+            type="text"
+            className="login-input"
+            placeholder="用户ID"
+            value={inputValue}
+            onChange={(e) => setInputValue(e.target.value)}
+            autoFocus
+          />
+          <button type="submit" className="login-button" disabled={!inputValue.trim()}>
+            进入
+          </button>
+        </form>
+      </div>
+    </div>
+  );
+}
+
 function App() {
+  // 用户ID状态
+  const [userId, setUserId] = useState<string>(() => {
+    return localStorage.getItem('diary_user_id') || '';
+  });
+
   // 标签页状态
   const [activeTab, setActiveTab] = useState<Tab>('home');
 
@@ -25,6 +65,47 @@ function App() {
     return localStorage.getItem('diary_current_title') || '';
   });
   const { messages, isStreaming, sendMessage, clearMessages, setMessages } = useChat();
+
+  // 输入和滚动状态
+  const [input, setInput] = useState('');
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const messagesContainerRef = useRef<HTMLDivElement>(null);
+  const [shouldAutoScroll, setShouldAutoScroll] = useState(true);
+
+  // 记忆列表
+  const [memories, setMemories] = useState<ConversationListItem[]>([]);
+
+  // 查看记忆
+  const [viewOpen, setViewOpen] = useState(false);
+
+  // 确认对话框状态
+  const [confirmDialog, setConfirmDialog] = useState<{
+    open: boolean;
+    title: string;
+    message: string;
+    onConfirm: () => void;
+  }>({ open: false, title: '', message: '', onConfirm: () => { } });
+  const [viewingMemory, setViewingMemory] = useState<{ id: string; title: string; messages: Message[]; date: string } | null>(null);
+
+  // 登录处理
+  const handleLogin = (id: string) => {
+    setUserId(id);
+    localStorage.setItem('diary_user_id', id);
+  };
+
+  // 退出登录
+  const handleLogout = () => {
+    setUserId('');
+    localStorage.removeItem('diary_user_id');
+    // 清理当前会话数据
+    localStorage.removeItem('diary_current_messages');
+    localStorage.removeItem('diary_current_conversation_id');
+    localStorage.removeItem('diary_current_title');
+    clearMessages();
+    setChatOpen(false);
+    setActiveTab('home');
+    setMemories([]);  // 清空记忆列表
+  };
 
   // 持久化 conversationId 和 chatTitle
   useEffect(() => {
@@ -57,34 +138,11 @@ function App() {
     }
   }, []); // 仅在组件挂载时执行一次
 
-  // 注意：不再自动保存到数据库，只在用户点击"保存"时才保存
-  // 当前会话通过 localStorage 持久化（上面已实现）
-
-  // 检测用户是否滚动离开底部
-  const [input, setInput] = useState('');
-  const messagesEndRef = useRef<HTMLDivElement>(null);
-  const messagesContainerRef = useRef<HTMLDivElement>(null);
-  const [shouldAutoScroll, setShouldAutoScroll] = useState(true);
-
-  // 记忆列表
-  const [memories, setMemories] = useState<ConversationListItem[]>([]);
-
-  // 查看记忆
-  const [viewOpen, setViewOpen] = useState(false);
-
-  // 确认对话框状态
-  const [confirmDialog, setConfirmDialog] = useState<{
-    open: boolean;
-    title: string;
-    message: string;
-    onConfirm: () => void;
-  }>({ open: false, title: '', message: '', onConfirm: () => { } });
-  const [viewingMemory, setViewingMemory] = useState<{ id: string; title: string; messages: Message[]; date: string } | null>(null);
-
   // 加载记忆列表
   const loadMemories = async () => {
+    if (!userId) return;
     try {
-      const data = await getMemories();
+      const data = await getMemories(userId);
       setMemories(data);
     } catch (e) {
       console.error('加载记忆失败:', e);
@@ -92,10 +150,22 @@ function App() {
   };
 
   useEffect(() => {
-    if (activeTab === 'memory') {
+    if (activeTab === 'memory' && userId) {
       loadMemories();
     }
-  }, [activeTab]);
+  }, [activeTab, userId]);
+
+  // 自动滚动到底部（仅当用户在底部时）
+  useEffect(() => {
+    if (shouldAutoScroll) {
+      messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    }
+  }, [messages, shouldAutoScroll]);
+
+  // 未登录时显示登录页面
+  if (!userId) {
+    return <LoginPage onLogin={handleLogin} />;
+  }
 
   // 检测用户是否滚动离开底部
   const handleScroll = () => {
@@ -107,13 +177,6 @@ function App() {
     const isAtBottom = scrollHeight - scrollTop - clientHeight < 10;
     setShouldAutoScroll(isAtBottom);
   };
-
-  // 自动滚动到底部（仅当用户在底部时）
-  useEffect(() => {
-    if (shouldAutoScroll) {
-      messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-    }
-  }, [messages, shouldAutoScroll]);
 
   // 开始/继续对话
   const startNewChat = () => {
@@ -153,6 +216,7 @@ function App() {
     try {
       await saveMemory({
         conversation_id: saveId,
+        user_id: userId,
         title: chatTitle.trim() || undefined,
         messages: messages,
       });
@@ -264,6 +328,10 @@ function App() {
             <span>📚</span>
             <span>Memory</span>
           </button>
+        </div>
+        <div className="nav-user">
+          <span className="user-id">👤 {userId}</span>
+          <button className="logout-button" onClick={handleLogout}>退出</button>
         </div>
       </nav>
 

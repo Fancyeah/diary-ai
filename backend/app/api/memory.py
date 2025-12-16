@@ -20,11 +20,13 @@ router = APIRouter()
 
 
 @router.get("/memories", response_model=List[ConversationListItem])
-def list_memories(db: Session = Depends(get_db)):
+def list_memories(user_id: str, db: Session = Depends(get_db)):
     """
-    获取所有保存的对话记录
+    获取指定用户的所有对话记录
     """
-    conversations = db.query(Conversation).order_by(
+    conversations = db.query(Conversation).filter(
+        Conversation.user_id == user_id
+    ).order_by(
         Conversation.created_at.desc()
     ).all()
     
@@ -112,6 +114,7 @@ def save_memory(request: SaveConversationRequest, db: Session = Depends(get_db))
         
         conversation = Conversation(
             id=request.conversation_id,
+            user_id=request.user_id,
             title=title
         )
         db.add(conversation)
