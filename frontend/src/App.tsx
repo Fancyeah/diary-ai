@@ -71,6 +71,14 @@ function App() {
 
   // 查看记忆
   const [viewOpen, setViewOpen] = useState(false);
+
+  // 确认对话框状态
+  const [confirmDialog, setConfirmDialog] = useState<{
+    open: boolean;
+    title: string;
+    message: string;
+    onConfirm: () => void;
+  }>({ open: false, title: '', message: '', onConfirm: () => { } });
   const [viewingMemory, setViewingMemory] = useState<{ id: string; title: string; messages: Message[]; date: string } | null>(null);
 
   // 加载记忆列表
@@ -169,13 +177,21 @@ function App() {
 
   // 删除当前对话
   const handleDelete = () => {
-    setChatOpen(false);
-    clearMessages();
-    localStorage.removeItem('diary_current_messages');
-    localStorage.removeItem('diary_current_conversation_id');
-    localStorage.removeItem('diary_current_title');
-    setConversationId('');
-    setChatTitle('');
+    setConfirmDialog({
+      open: true,
+      title: '删除对话',
+      message: '确定要删除当前对话吗？此操作不可撤销。',
+      onConfirm: () => {
+        setChatOpen(false);
+        clearMessages();
+        localStorage.removeItem('diary_current_messages');
+        localStorage.removeItem('diary_current_conversation_id');
+        localStorage.removeItem('diary_current_title');
+        setConversationId('');
+        setChatTitle('');
+        setConfirmDialog({ open: false, title: '', message: '', onConfirm: () => { } });
+      },
+    });
   };
 
   // 查看记忆
@@ -195,17 +211,25 @@ function App() {
   };
 
   // 删除记忆
-  const handleDeleteMemory = async () => {
+  const handleDeleteMemory = () => {
     if (!viewingMemory) return;
 
-    try {
-      await deleteMemory(viewingMemory.id);
-      setViewOpen(false);
-      setViewingMemory(null);
-      loadMemories();
-    } catch (e) {
-      console.error('删除失败:', e);
-    }
+    setConfirmDialog({
+      open: true,
+      title: '删除记忆',
+      message: `确定要删除记忆「${viewingMemory.title}」吗？此操作不可撤销。`,
+      onConfirm: async () => {
+        try {
+          await deleteMemory(viewingMemory.id);
+          setViewOpen(false);
+          setViewingMemory(null);
+          loadMemories();
+        } catch (e) {
+          console.error('删除失败:', e);
+        }
+        setConfirmDialog({ open: false, title: '', message: '', onConfirm: () => { } });
+      },
+    });
   };
 
   // 更新记忆标题
@@ -409,6 +433,30 @@ function App() {
           </div>
         </div>
       </div>
+
+      {/* 确认对话框 */}
+      {confirmDialog.open && (
+        <div className="confirm-overlay">
+          <div className="confirm-dialog">
+            <div className="confirm-title">{confirmDialog.title}</div>
+            <div className="confirm-message">{confirmDialog.message}</div>
+            <div className="confirm-actions">
+              <button
+                className="confirm-btn cancel-btn"
+                onClick={() => setConfirmDialog({ open: false, title: '', message: '', onConfirm: () => { } })}
+              >
+                取消
+              </button>
+              <button
+                className="confirm-btn delete-confirm-btn"
+                onClick={confirmDialog.onConfirm}
+              >
+                删除
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
