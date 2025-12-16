@@ -121,3 +121,13 @@ export async function deleteMemory(id: string): Promise<void> {
     });
     if (!response.ok) throw new Error('删除失败');
 }
+
+/**
+ * 更新记忆标题
+ */
+export async function updateMemoryTitle(id: string, title: string): Promise<void> {
+    const response = await fetch(`${API_BASE}/memories/${id}/title?title=${encodeURIComponent(title)}`, {
+        method: 'PATCH',
+    });
+    if (!response.ok) throw new Error('更新标题失败');
+}

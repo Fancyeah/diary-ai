@@ -146,3 +146,26 @@ def delete_memory(conversation_id: str, db: Session = Depends(get_db)):
     db.commit()
     
     return {"message": "删除成功"}
+
+
+@router.patch("/memories/{conversation_id}/title")
+def update_memory_title(
+    conversation_id: str, 
+    title: str,
+    db: Session = Depends(get_db)
+):
+    """
+    更新对话标题
+    """
+    conversation = db.query(Conversation).filter(
+        Conversation.id == conversation_id
+    ).first()
+    
+    if not conversation:
+        raise HTTPException(status_code=404, detail="对话记录不存在")
+    
+    conversation.title = title
+    conversation.updated_at = datetime.now()
+    db.commit()
+    
+    return {"message": "标题更新成功", "title": title}

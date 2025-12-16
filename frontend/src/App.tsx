@@ -5,6 +5,7 @@ import {
   getMemory,
   saveMemory,
   deleteMemory,
+  updateMemoryTitle,
 } from './services/api';
 import type { ConversationListItem, Message } from './services/api';
 import './index.css';
@@ -20,12 +21,19 @@ function App() {
   const [conversationId, setConversationId] = useState<string>(() => {
     return localStorage.getItem('diary_current_conversation_id') || '';
   });
+  const [chatTitle, setChatTitle] = useState<string>(() => {
+    return localStorage.getItem('diary_current_title') || '';
+  });
   const { messages, isStreaming, sendMessage, clearMessages, setMessages } = useChat();
 
-  // 持久化 conversationId
+  // 持久化 conversationId 和 chatTitle
   useEffect(() => {
     localStorage.setItem('diary_current_conversation_id', conversationId);
   }, [conversationId]);
+
+  useEffect(() => {
+    localStorage.setItem('diary_current_title', chatTitle);
+  }, [chatTitle]);
 
   // 持久化 messages 到 localStorage
   useEffect(() => {
@@ -108,8 +116,10 @@ function App() {
     }
     // 否则创建新会话（生成新ID，避免覆盖历史记录）
     setConversationId(Date.now().toString());
+    setChatTitle('');
     clearMessages();
     localStorage.removeItem('diary_current_messages');
+    localStorage.removeItem('diary_current_title');
     setChatOpen(true);
   };
 
@@ -135,13 +145,16 @@ function App() {
     try {
       await saveMemory({
         conversation_id: saveId,
+        title: chatTitle.trim() || undefined,
         messages: messages,
       });
       setChatOpen(false);
       clearMessages();
       localStorage.removeItem('diary_current_messages');
       localStorage.removeItem('diary_current_conversation_id');
+      localStorage.removeItem('diary_current_title');
       setConversationId('');
+      setChatTitle('');
       setActiveTab('memory');
       loadMemories();
     } catch (e) {
@@ -160,7 +173,9 @@ function App() {
     clearMessages();
     localStorage.removeItem('diary_current_messages');
     localStorage.removeItem('diary_current_conversation_id');
+    localStorage.removeItem('diary_current_title');
     setConversationId('');
+    setChatTitle('');
   };
 
   // 查看记忆
@@ -190,6 +205,19 @@ function App() {
       loadMemories();
     } catch (e) {
       console.error('删除失败:', e);
+    }
+  };
+
+  // 更新记忆标题
+  const handleUpdateMemoryTitle = async (newTitle: string) => {
+    if (!viewingMemory) return;
+
+    try {
+      await updateMemoryTitle(viewingMemory.id, newTitle);
+      setViewingMemory({ ...viewingMemory, title: newTitle });
+      loadMemories();
+    } catch (e) {
+      console.error('更新标题失败:', e);
     }
   };
 
@@ -276,7 +304,13 @@ function App() {
       <div className={`chat-overlay ${chatOpen ? 'active' : ''}`}>
         <div className="chat-window">
           <div className="chat-header">
-            <h3>对话中...</h3>
+            <input
+              type="text"
+              className="chat-title-input"
+              placeholder="输入标题..."
+              value={chatTitle}
+              onChange={(e) => setChatTitle(e.target.value)}
+            />
             <div className="chat-status">
               <span className={`status-dot ${isStreaming ? 'loading' : ''}`}></span>
               <span>{isStreaming ? '思考中...' : '就绪'}</span>
@@ -304,7 +338,6 @@ function App() {
                   handleSend();
                 }
               }}
-              disabled={isStreaming}
             />
             <button
               className="send-button"
@@ -340,7 +373,17 @@ function App() {
       <div className={`chat-overlay ${viewOpen ? 'active' : ''}`}>
         <div className="chat-window">
           <div className="chat-header">
-            <h3>{viewingMemory?.title}</h3>
+            <input
+              type="text"
+              className="chat-title-input"
+              value={viewingMemory?.title || ''}
+              onChange={(e) => {
+                if (viewingMemory) {
+                  setViewingMemory({ ...viewingMemory, title: e.target.value });
+                }
+              }}
+              onBlur={(e) => handleUpdateMemoryTitle(e.target.value)}
+            />
             <span style={{ fontSize: '13px', color: 'var(--text-muted)' }}>
               {viewingMemory?.date}
             </span>

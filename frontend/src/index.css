@@ -374,6 +374,33 @@ textarea {
   font-weight: 600;
 }
 
+.chat-title-input {
+  flex: 1;
+  font-size: 18px;
+  font-weight: 600;
+  background: transparent;
+  border: none;
+  color: var(--text-primary);
+  outline: none;
+  padding: var(--space-xs) var(--space-sm);
+  border-radius: var(--radius-sm);
+  transition: all var(--transition-fast);
+}
+
+.chat-title-input:hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.chat-title-input:focus {
+  background: rgba(255, 255, 255, 0.1);
+  box-shadow: 0 0 0 2px var(--accent-primary);
+}
+
+.chat-title-input::placeholder {
+  color: var(--text-muted);
+  font-weight: 400;
+}
+
 .chat-status {
   display: flex;
   align-items: center;
