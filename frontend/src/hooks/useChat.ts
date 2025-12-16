@@ -37,7 +37,7 @@ export function useChat(): UseChatReturn {
         try {
             let fullResponse = '';
 
-            for await (const chunk of chatStream(messagesHistory)) {
+            for await (const chunk of chatStream(messagesHistory, abortRef.current.signal)) {
                 fullResponse += chunk;
                 // 更新最后一条消息
                 setMessages(prev => {
@@ -47,6 +47,10 @@ export function useChat(): UseChatReturn {
                 });
             }
         } catch (error) {
+            // 如果是用户主动取消，不显示错误信息
+            if (error instanceof Error && error.name === 'AbortError') {
+                return;
+            }
             console.error('对话失败:', error);
             setMessages(prev => {
                 const updated = [...prev];
@@ -63,6 +67,12 @@ export function useChat(): UseChatReturn {
     }, [isStreaming, messages]);
 
     const clearMessages = useCallback(() => {
+        // 如果正在流式响应，先中断
+        if (abortRef.current) {
+            abortRef.current.abort();
+            abortRef.current = null;
+        }
+        setIsStreaming(false);
         setMessages([]);
     }, []);
 

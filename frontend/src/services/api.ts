@@ -37,11 +37,12 @@ export interface SaveConversationRequest {
 /**
  * 流式对话 - 使用 SSE
  */
-export async function* chatStream(messages: Message[]): AsyncGenerator<string> {
+export async function* chatStream(messages: Message[], signal?: AbortSignal): AsyncGenerator<string> {
     const response = await fetch(`${API_BASE}/chat`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ messages }),
+        signal,
     });
 
     if (!response.ok) {
