@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="智能日记 - 与AI对话记录你的每一天">
+    <title>智能日记</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="app-container">
+        <!-- 顶部导航栏 -->
+        <nav class="nav-bar">
+            <div class="nav-tabs">
+                <button class="nav-tab active" data-tab="home">
+                    <span class="tab-icon">🏠</span>
+                    <span class="tab-text">Home</span>
+                </button>
+                <button class="nav-tab" data-tab="memory">
+                    <span class="tab-icon">📚</span>
+                    <span class="tab-text">Memory</span>
+                </button>
+            </div>
+            <div class="nav-indicator"></div>
+        </nav>
+
+        <!-- 主内容区域 -->
+        <main class="main-content">
+            <!-- Home 页面 -->
+            <section id="home" class="page active">
+                <div class="home-content">
+                    <div class="hero-section">
+                        <div class="hero-icon">📝</div>
+                        <h1 class="hero-title">智能日记</h1>
+                        <p class="hero-subtitle">与AI对话，记录你的每一天</p>
+                    </div>
+                    <button id="start-chat-btn" class="chat-button">
+                        <span class="chat-button-icon">💬</span>
+                        <span class="chat-button-text">开始对话</span>
+                        <div class="chat-button-glow"></div>
+                    </button>
+                </div>
+            </section>
+
+            <!-- Memory 页面 -->
+            <section id="memory" class="page">
+                <div class="memory-content">
+                    <div class="memory-header">
+                        <h2>回忆录</h2>
+                        <p class="memory-subtitle">你保存的对话记录</p>
+                    </div>
+                    <div id="memory-list" class="memory-list">
+                        <!-- 动态加载保存的会话 -->
+                    </div>
+                    <div id="empty-memory" class="empty-memory">
+                        <div class="empty-icon">📭</div>
+                        <p>还没有保存的记忆</p>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- 对话窗口遮罩层 -->
+        <div id="chat-overlay" class="chat-overlay">
+            <div class="chat-window">
+                <div class="chat-header">
+                    <h3>对话中...</h3>
+                    <div class="chat-status" id="chat-status">
+                        <span class="status-dot"></span>
+                        <span class="status-text">就绪</span>
+                    </div>
+                </div>
+                
+                <div id="chat-messages" class="chat-messages">
+                    <!-- 对话消息将在这里显示 -->
+                </div>
+
+                <div class="chat-input-container">
+                    <textarea 
+                        id="chat-input" 
+                        class="chat-input" 
+                        placeholder="写下你的想法..."
+                        rows="1"
+                    ></textarea>
+                    <button id="send-btn" class="send-button">
+                        <span>发送</span>
+                    </button>
+                </div>
+
+                <div class="chat-actions">
+                    <button id="save-btn" class="action-btn save-btn" disabled>
+                        <span class="btn-icon">💾</span>
+                        <span>保存</span>
+                    </button>
+                    <button id="exit-btn" class="action-btn exit-btn">
+                        <span class="btn-icon">↩️</span>
+                        <span>退出</span>
+                    </button>
+                    <button id="delete-btn" class="action-btn delete-btn">
+                        <span class="btn-icon">🗑️</span>
+                        <span>删除</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 查看已保存会话的窗口 -->
+        <div id="view-overlay" class="chat-overlay">
+            <div class="chat-window view-mode">
+                <div class="chat-header">
+                    <h3 id="view-title">查看记忆</h3>
+                    <span id="view-date" class="view-date"></span>
+                </div>
+                
+                <div id="view-messages" class="chat-messages">
+                    <!-- 查看的消息将在这里显示 -->
+                </div>
+
+                <div class="chat-actions">
+                    <button id="close-view-btn" class="action-btn exit-btn">
+                        <span class="btn-icon">↩️</span>
+                        <span>关闭</span>
+                    </button>
+                    <button id="delete-memory-btn" class="action-btn delete-btn">
+                        <span class="btn-icon">🗑️</span>
+                        <span>删除记忆</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>

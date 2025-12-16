@@ -1,0 +1,14 @@
+# Python 缓存垃圾
+__pycache__/
+*.pyc
+
+# 环境变量与密钥 (一定要屏蔽!)
+.env
+
+# 虚拟环境 (如果有的话)
+venv/
+.venv/
+env/
+
+# VS Code 个人配置 (可选)
+.vscode/
